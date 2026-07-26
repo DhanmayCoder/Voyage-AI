@@ -1,0 +1,248 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums are not supported in SQLite ──────────────────
+// We use String fields instead with validation at the app layer
+
+// ── Models ─────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String?   // null for OAuth-only accounts
+  avatar        String?
+  phone         String?
+  bio           String?
+  role          String    @default("USER")         // USER | ADMIN
+  googleId      String?   @unique
+  isVerified    Boolean   @default(false)
+  preferences   String?   // JSON string: { interests: [], budget: "", travelStyle: "" }
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLoginAt   DateTime?
+
+  // Relations
+  bookings      Booking[]
+  itineraries   Itinerary[]
+  reviews       Review[]
+  savedPlaces   SavedPlace[]
+  flightSearches FlightSearch[]
+  
+  @@map("users")
+}
+
+model TravelPackage {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  destination   String
+  country       String
+  description   String
+  shortDesc     String?
+  price         Float
+  originalPrice Float?
+  currency      String   @default("INR")
+  duration      Int      // days
+  maxGroupSize  Int      @default(20)
+  difficulty    String?  // easy, moderate, challenging
+  category      String   // PackageCategory: ADVENTURE, BEACH, CULTURAL, etc.
+  region        String   // Region: ASIA, EUROPE, etc.
+  images        String   @default("[]")    // JSON array of image URLs
+  highlights    String   @default("[]")    // JSON array
+  includes      String   @default("[]")    // JSON array
+  excludes      String   @default("[]")    // JSON array
+  itinerary     String   @default("[]")    // JSON: [{ day: 1, title: "", description: "", activities: [] }]
+  coordinates   String?  // JSON: { lat: number, lng: number }
+  rating        Float    @default(0)
+  reviewCount   Int      @default(0)
+  isFeatured    Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  bookings      Booking[]
+  reviews       Review[]
+
+  @@map("travel_packages")
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  userId          String
+  packageId       String
+  status          String   @default("PENDING")  // PENDING, CONFIRMED, CANCELLED, COMPLETED, REFUNDED
+  travelers       Int      @default(1)
+  totalPrice      Float
+  currency        String   @default("INR")
+  startDate       DateTime
+  endDate         DateTime
+  specialRequests String?
+  travelerDetails String?  // JSON: [{ name, age, gender, idType, idNumber }]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  confirmedAt     DateTime?
+  cancelledAt     DateTime?
+
+  // Relations
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package         TravelPackage @relation(fields: [packageId], references: [id])
+  payment         Payment?
+
+  @@map("bookings")
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  bookingId         String   @unique
+  amount            Float
+  currency          String   @default("INR")
+  status            String   @default("PENDING")  // PENDING, AUTHORIZED, CAPTURED, FAILED, REFUNDED
+  method            String?  // RAZORPAY, CARD, UPI, NETBANKING, WALLET
+  razorpayOrderId   String?  @unique
+  razorpayPaymentId String?  @unique
+  razorpaySignature String?
+  receiptId         String?
+  errorCode         String?
+  errorDescription  String?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  paidAt            DateTime?
+
+  // Relations
+  booking           Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Itinerary {
+  id            String    @id @default(cuid())
+  userId        String
+  title         String
+  destination   String
+  country       String?
+  startDate     DateTime?
+  endDate       DateTime?
+  duration      Int       // days
+  budget        Float?
+  currency      String    @default("INR")
+  interests     String    @default("[]")  // JSON array
+  travelStyle   String?   // solo, couple, family, friends
+  days          String    @default("[]")  // JSON: [{ day: 1, morning: [], afternoon: [], evening: [], meals: [], accommodation: "" }]
+  totalCost     Float?
+  aiGenerated   Boolean   @default(true)
+  isPublic      Boolean   @default(false)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("itineraries")
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  packageId   String
+  rating      Int      // 1-5
+  title       String?
+  comment     String
+  images      String   @default("[]")  // JSON array
+  isApproved  Boolean  @default(true)
+  helpfulCount Int     @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package     TravelPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, packageId])
+  @@map("reviews")
+}
+
+model SavedPlace {
+  id          String    @id @default(cuid())
+  userId      String
+  placeId     String    // Google Places ID or internal ID
+  name        String
+  type        String    // hotel, restaurant, attraction, destination
+  address     String?
+  rating      Float?
+  photo       String?
+  coordinates String?   // JSON: { lat, lng }
+  metadata    String?   // JSON: additional place data
+  
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+  @@map("saved_places")
+}
+
+model FlightSearch {
+  id            String    @id @default(cuid())
+  userId        String?
+  origin        String    // IATA code
+  destination   String    // IATA code
+  departDate    DateTime
+  returnDate    DateTime?
+  adults        Int       @default(1)
+  children      Int       @default(0)
+  travelClass   String    @default("ECONOMY")
+  results       String?   // JSON: cached search results
+  resultCount   Int       @default(0)
+  
+  createdAt     DateTime  @default(now())
+
+  // Relations
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("flight_searches")
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  subject     String
+  message     String
+  status      String   @default("UNREAD")  // UNREAD, READ, REPLIED
+  repliedAt   DateTime?
+  replyMessage String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("contact_messages")
+}
+
+model Newsletter {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  isActive      Boolean   @default(true)
+  
+  subscribedAt  DateTime  @default(now())
+  unsubscribedAt DateTime?
+
+  @@map("newsletters")
+}

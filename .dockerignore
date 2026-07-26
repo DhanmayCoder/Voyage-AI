@@ -1,0 +1,11 @@
+# Exclude large directories from Docker build context
+**/node_modules
+**/.next
+**/.git
+.github
+
+# Only include what the backend Dockerfile needs:
+# - backend/package*.json
+# - backend/src/
+# - backend/tsconfig.json
+# - prisma/schema.prisma

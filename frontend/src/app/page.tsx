@@ -287,22 +287,33 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {(packages.length > 0 ? packages.slice(0, 8) : Array(4).fill(null)).map((pkg, i) => (
-              <motion.div
-                key={pkg?.id || i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08 }}
-              >
-                {pkg ? (
-                  <Link href={`/packages/${pkg.slug}`} className="glass-card overflow-hidden group block">
-                    <div className="relative h-48 overflow-hidden">
-                      <img
-                        src={parseJsonField<string[]>(pkg.images, [])[0] || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400'}
-                        alt={pkg.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
+            {(packages.length > 0 ? packages.slice(0, 8) : Array(4).fill(null)).map((pkg, i) => {
+              const images = pkg ? parseJsonField<string[]>(pkg.images, []) : [];
+              const mainImage = (Array.isArray(images) && images.length > 0 && typeof images[0] === 'string' && images[0].startsWith('http'))
+                ? images[0]
+                : typeof pkg?.images === 'string' && pkg.images.startsWith('http')
+                ? pkg.images
+                : 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+
+              return (
+                <motion.div
+                  key={pkg?.id || i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08 }}
+                >
+                  {pkg ? (
+                    <Link href={`/packages/${pkg.slug}`} className="glass-card overflow-hidden group block">
+                      <div className="relative h-48 overflow-hidden bg-surface-200 dark:bg-surface-800">
+                        <img
+                          src={mainImage}
+                          alt={pkg.title}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+                          }}
+                        />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                       {pkg.originalPrice && pkg.originalPrice > pkg.price && (
                         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold">
@@ -355,7 +366,8 @@ export default function HomePage() {
                   </div>
                 )}
               </motion.div>
-            ))}
+            );
+          })}
           </div>
 
           <Link

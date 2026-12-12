@@ -8,6 +8,14 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 
+/** Generate a simple UUID v4 for guest sessions */
+function generateSessionId(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -40,12 +48,12 @@ function GeminiIcon({ className }: { className?: string }) {
 export function AIChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState<AIStatus>('checking');
-  const [aiModel, setAiModel] = useState<string>('gemini-2.0-flash');
+  const [aiModel, setAiModel] = useState<string>('gemini-1.5-flash');
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      content: "Hi! I'm VoyageAI's Gemini-powered travel assistant 🌍✨\n\nI can help you plan trips, suggest destinations, find the best times to visit, and much more. What would you like to explore?",
+      content: "Hi! I'm VoyageAI's AI travel assistant, powered by LangChain + Gemini 🌍✨\n\nI can help you plan trips, check live weather, find top attractions, and much more. What would you like to explore?",
       timestamp: new Date(),
     },
   ]);
@@ -54,6 +62,16 @@ export function AIChatbot() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // ── Session ID (persisted across page refreshes) ────────
+  const [sessionId] = useState<string>(() => {
+    if (typeof window === 'undefined') return generateSessionId();
+    const stored = sessionStorage.getItem('voyage_chat_session');
+    if (stored) return stored;
+    const fresh = generateSessionId();
+    sessionStorage.setItem('voyage_chat_session', fresh);
+    return fresh;
+  });
+
   // ── Check Gemini AI status on mount ────────────────────
   const checkAIStatus = useCallback(async () => {
     setAiStatus('checking');
@@ -61,7 +79,9 @@ export function AIChatbot() {
       const res = await api.get<any>('/chat/health');
       if (res.data?.ready) {
         setAiStatus('ready');
-        setAiModel(res.data.model || 'gemini-2.0-flash');
+        setAiModel(res.data.model || 'gemini-3.1-flash-lite');
+        // Clear any prior transient key-error
+        setMessages(prev => prev.filter(m => m.id !== 'key-error'));
       } else {
         setAiStatus('offline');
         // Show keyError in a message if present
@@ -114,9 +134,12 @@ export function AIChatbot() {
     setIsTyping(true);
 
     try {
+      // History is now managed server-side via LangChain BufferWindowMemory.
+      // We only send the current message + a sessionId so the server can
+      // look up the right memory store.
       const res = await api.post<any>('/chat', {
         message: text,
-        history: messages.slice(-8).map(m => ({ role: m.role, content: m.content })),
+        sessionId,
       });
 
       const botMsg: ChatMessage = {
@@ -388,7 +411,7 @@ export function AIChatbot() {
               </div>
               <p className="text-center text-[10px] text-surface-400 mt-2">
                 Powered by{' '}
-                <span className="text-primary-500 font-semibold">Google Gemini AI</span>
+                <span className="text-primary-500 font-semibold">LangChain + Gemini AI</span>
               </p>
             </form>
           </motion.div>

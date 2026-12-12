@@ -14,6 +14,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { BookingModal } from '@/components/booking/BookingModal';
 import { DatePicker } from '@/components/ui/DatePicker';
+import { InteractiveMap } from '@/components/maps/InteractiveMap';
 
 export default function PackageDetailPage() {
   const params = useParams();
@@ -94,11 +95,14 @@ export default function PackageDetailPage() {
       {/* Image Gallery */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-[500px]">
-          <div className="relative rounded-2xl overflow-hidden cursor-pointer group">
+          <div className="relative rounded-2xl overflow-hidden cursor-pointer group bg-surface-200 dark:bg-surface-800">
             <img
-              src={pkg.images?.[selectedImage] || pkg.images?.[0]}
+              src={pkg.images?.[selectedImage] || pkg.images?.[0] || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800'}
               alt={pkg.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
           </div>
@@ -106,10 +110,17 @@ export default function PackageDetailPage() {
             {(pkg.images || []).slice(1, 5).map((img: string, i: number) => (
               <div
                 key={i}
-                className="relative rounded-2xl overflow-hidden cursor-pointer group"
+                className="relative rounded-2xl overflow-hidden cursor-pointer group bg-surface-200 dark:bg-surface-800"
                 onClick={() => setSelectedImage(i + 1)}
               >
-                <img src={img} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img 
+                  src={img} 
+                  alt="" 
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+                  }}
+                />
                 {i === 3 && pkg.images.length > 5 && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                     <span className="text-white text-xl font-bold">+{pkg.images.length - 5} more</span>
@@ -212,6 +223,35 @@ export default function PackageDetailPage() {
                     </motion.details>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Destination Map */}
+            {pkg.destination && (
+              <div className="glass-card p-6">
+                <h2 className="text-xl font-bold font-heading mb-4 flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-primary-500" /> Destination & Local Hotspots
+                </h2>
+                <InteractiveMap
+                  center={pkg.coordinates || undefined}
+                  markers={
+                    pkg.coordinates
+                      ? [
+                          {
+                            id: 'pkg-main',
+                            lat: pkg.coordinates.lat,
+                            lng: pkg.coordinates.lng,
+                            title: pkg.destination,
+                            type: 'tourist_attraction',
+                            info: `${pkg.duration} Days Tour Destination`,
+                          },
+                        ]
+                      : []
+                  }
+                  zoom={12}
+                  height="340px"
+                  showCategoryFilters={true}
+                />
               </div>
             )}
 

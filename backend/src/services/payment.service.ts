@@ -74,11 +74,18 @@ export class PaymentService {
     }
 
     try {
+      // Razorpay standard test mode enforces a maximum limit of ₹5,00,000 (50,000,000 paise) per transaction.
+      // To allow testing high-value packages (e.g. Maldives or large groups), cap test orders at ₹5,00,000.
+      const isTestMode = !env.RAZORPAY_KEY_ID || env.RAZORPAY_KEY_ID.startsWith('rzp_test_');
+      const targetPaise = Math.round(orderAmount * 100);
+      const orderPaise = isTestMode ? Math.min(targetPaise, 50000000) : targetPaise;
+      const safeReceipt = `rcpt_${bookingId.slice(-25)}`;
+
       // ── Create Razorpay order via official SDK ──
       const order = await rzp.orders.create({
-        amount: Math.round(orderAmount * 100), // Convert to paise
+        amount: orderPaise,
         currency,
-        receipt: `receipt_${bookingId}`,
+        receipt: safeReceipt,
         notes: { bookingId },
       });
 
@@ -90,7 +97,7 @@ export class PaymentService {
           amount: orderAmount,
           currency,
           razorpayOrderId: order.id,
-          receiptId: (order as any).receipt || `receipt_${bookingId}`,
+          receiptId: (order as any).receipt || safeReceipt,
         },
         update: {
           amount: orderAmount,
@@ -102,7 +109,8 @@ export class PaymentService {
 
       return {
         orderId: order.id,
-        amount: order.amount,
+        amount: order.amount, // exact paise for checkout options
+        displayAmount: orderAmount,
         currency: order.currency,
         paymentId: payment.id,
         keyId: env.RAZORPAY_KEY_ID,
@@ -111,7 +119,11 @@ export class PaymentService {
     } catch (error: any) {
       if (error instanceof AppError) throw error;
       console.error('Payment order error:', error?.error || error?.message || error);
-      throw new AppError('Payment service unavailable', 503);
+      const detailedMessage =
+        error?.error?.description ||
+        error?.message ||
+        'Payment service encountered an error creating order';
+      throw new AppError(detailedMessage, 400);
     }
   }
 
@@ -122,19 +134,31 @@ export class PaymentService {
   static async verifyPayment(
     razorpayOrderId: string,
     razorpayPaymentId: string,
-    razorpaySignature: string
+    razorpaySignature: string,
+    bookingId?: string
   ) {
-    const payment = await prisma.payment.findUnique({
+    let payment = await prisma.payment.findUnique({
       where: { razorpayOrderId },
       include: { booking: true },
     });
+
+    if (!payment && bookingId) {
+      payment = await prisma.payment.findUnique({
+        where: { bookingId },
+        include: { booking: true },
+      });
+    }
 
     if (!payment) {
       throw new AppError('Payment record not found', 404);
     }
 
-    // ── Mock verification (no real secret or mock order) ──
-    if (!env.RAZORPAY_KEY_SECRET || razorpayOrderId.startsWith('order_mock_')) {
+    // ── Mock verification (no real secret or mock order / payment) ──
+    if (
+      !env.RAZORPAY_KEY_SECRET ||
+      razorpayOrderId.startsWith('order_mock_') ||
+      razorpayPaymentId.startsWith('pay_mock_')
+    ) {
       const updatedPayment = await prisma.payment.update({
         where: { id: payment.id },
         data: {

@@ -24,6 +24,9 @@ export function BookingModal({ isOpen, onClose, pkg, initialTravelers, initialDa
   const [contactInfo, setContactInfo] = useState({ phone: '', specialRequests: '' });
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [razorpayKeyId, setRazorpayKeyId] = useState<string | null>(null);
+  const [amountPaise, setAmountPaise] = useState<number | null>(null);
+  const [isMock, setIsMock] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -33,6 +36,9 @@ export function BookingModal({ isOpen, onClose, pkg, initialTravelers, initialDa
       setStartDate(initialDate);
       setBookingId(null);
       setOrderId(null);
+      setRazorpayKeyId(null);
+      setAmountPaise(null);
+      setIsMock(false);
     }
   }, [isOpen, initialTravelers, initialDate]);
 
@@ -56,27 +62,34 @@ export function BookingModal({ isOpen, onClose, pkg, initialTravelers, initialDa
 
     setLoading(true);
     try {
-      // 1. Create Booking
-      const bookingRes = await api.post<any>('/bookings', {
-        packageId: pkg.id,
-        travelers,
-        startDate: new Date(startDate).toISOString(),
-        endDate: endDate.toISOString(),
-      });
-      
-      const newBookingId = bookingRes.data.id;
-      setBookingId(newBookingId);
+      // 1. Create or reuse existing pending booking for this modal session
+      let currentBookingId = bookingId;
+      if (!currentBookingId) {
+        const bookingRes = await api.post<any>('/bookings', {
+          packageId: pkg.id,
+          travelers,
+          startDate: new Date(startDate).toISOString(),
+          endDate: endDate.toISOString(),
+          specialRequests: contactInfo.specialRequests || undefined,
+        });
+        currentBookingId = bookingRes.data.id;
+        setBookingId(currentBookingId);
+      }
 
-      // 2. Create Razorpay Order (pass amount so backend creates the correct order)
+      // 2. Create Razorpay Order
       const orderRes = await api.post<any>('/payments/create-order', {
-        bookingId: newBookingId,
+        bookingId: currentBookingId,
         amount: totalPrice,
         currency: pkg.currency || 'INR',
       });
       
       setOrderId(orderRes.data.orderId);
+      setRazorpayKeyId(orderRes.data.keyId || null);
+      setAmountPaise(orderRes.data.amount || null);
+      setIsMock(Boolean(orderRes.data.isMock));
       setStep(3); // Move to payment
     } catch (err: any) {
+      console.error('Booking error:', err);
       toast.error(err.message || 'Failed to initialize booking');
     }
     setLoading(false);
@@ -237,9 +250,13 @@ export function BookingModal({ isOpen, onClose, pkg, initialTravelers, initialDa
                 <RazorpayCheckout
                   bookingId={bookingId}
                   orderId={orderId}
+                  keyId={razorpayKeyId || undefined}
                   amount={totalPrice}
+                  amountPaise={amountPaise || undefined}
+                  currency={pkg.currency || 'INR'}
+                  isMock={isMock}
                   onSuccess={handlePaymentSuccess}
-                  onError={() => toast.error('Payment failed or cancelled')}
+                  onError={() => {}}
                 />
               </motion.div>
             )}

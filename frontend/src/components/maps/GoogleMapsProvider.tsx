@@ -26,7 +26,10 @@ export function GoogleMapsProvider({ children }: GoogleMapsProviderProps) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || '';
+  const apiKey =
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ||
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    '';
   const hasKey = apiKey.length > 0;
 
   useEffect(() => {
@@ -44,15 +47,17 @@ export function GoogleMapsProvider({ children }: GoogleMapsProviderProps) {
 
     async function loadMaps() {
       try {
-        const { Loader } = await import('@googlemaps/js-api-loader');
-        const loader = new Loader({
-          apiKey,
-          version: 'weekly',
+        const { setOptions, importLibrary } = await import('@googlemaps/js-api-loader');
+        setOptions({
+          key: apiKey,
+          v: 'weekly',
           libraries: ['places', 'geometry', 'marker'],
+          mapIds: ['DEMO_MAP_ID'],
         });
 
-        await loader.importLibrary('maps');
-        await loader.importLibrary('places');
+        await importLibrary('maps');
+        await importLibrary('places');
+        await importLibrary('marker');
 
         if (!cancelled) {
           setIsLoaded(true);

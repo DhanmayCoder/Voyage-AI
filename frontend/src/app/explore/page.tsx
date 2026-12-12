@@ -187,16 +187,26 @@ function ExploreContent() {
   }, [geo.latitude, geo.longitude]);
 
   // ── Map markers from places ───────────────────────────
-  const markers = places.map((p) => ({
-    id: p.placeId,
-    lat: p.coordinates.lat,
-    lng: p.coordinates.lng,
-    title: p.name,
-    type: p.types[0] || 'default',
-    info: p.address,
-    rating: p.rating,
-    photo: p.photo,
-  }));
+  const markers = places.map((p) => {
+    let type = 'default';
+    if (p.types.includes('restaurant') || p.types.includes('food')) type = 'restaurant';
+    else if (p.types.includes('cafe') || p.types.includes('bakery')) type = 'cafe';
+    else if (p.types.includes('hotel') || p.types.includes('lodging')) type = 'hotel';
+    else if (p.types.includes('tourist_attraction') || p.types.includes('point_of_interest') || p.types.includes('museum')) type = 'tourist_attraction';
+    else if (p.types.includes('shopping_mall') || p.types.includes('store')) type = 'shopping';
+
+    return {
+      id: p.placeId,
+      lat: p.coordinates.lat,
+      lng: p.coordinates.lng,
+      title: p.name,
+      type,
+      info: p.address,
+      rating: p.rating,
+      photo: p.photo,
+      address: p.address,
+    };
+  });
 
   const handleQuickCity = (city: string) => {
     setSearchInput(city);

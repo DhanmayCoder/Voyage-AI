@@ -7,7 +7,7 @@ import {
   MapPin, Clock, Users, Loader2, X, Save, Upload,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, parseJsonField } from '@/lib/utils';
 import { CATEGORIES, REGIONS } from '@/lib/constants';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -217,11 +217,14 @@ export default function AdminPackagesPage() {
                 transition={{ delay: i * 0.05 }}
                 className="glass-card overflow-hidden group"
               >
-                <div className="relative h-44 overflow-hidden">
+                <div className="relative h-44 overflow-hidden bg-surface-200 dark:bg-surface-800">
                   <img
-                    src={pkg.images?.[0] || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400'}
+                    src={parseJsonField<string[]>(pkg.images, [])[0] || (typeof pkg.images === 'string' && pkg.images.startsWith('http') ? pkg.images : 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800')}
                     alt={pkg.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+                    }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                   <div className="absolute top-3 left-3 flex gap-2">

@@ -3,6 +3,30 @@ import prisma from '../config/prisma';
 import { asyncHandler, AppError } from '../middleware/errorHandler';
 import { sendSuccess, sendCreated, sendPaginated, sendError } from '../utils/apiResponse';
 
+export function formatPackage(pkg: any) {
+  if (!pkg) return pkg;
+  const safeParse = (val: any, fallback: any) => {
+    if (typeof val === 'string') {
+      try {
+        return JSON.parse(val);
+      } catch {
+        return fallback;
+      }
+    }
+    return val ?? fallback;
+  };
+
+  return {
+    ...pkg,
+    images: safeParse(pkg.images, []),
+    highlights: safeParse(pkg.highlights, []),
+    includes: safeParse(pkg.includes, []),
+    excludes: safeParse(pkg.excludes, []),
+    itinerary: safeParse(pkg.itinerary, []),
+    coordinates: safeParse(pkg.coordinates, null),
+  };
+}
+
 export const getPackages = asyncHandler(async (req: Request, res: Response) => {
   const {
     page = 1, limit = 12, sort = 'createdAt', order = 'desc',
@@ -38,12 +62,13 @@ export const getPackages = asyncHandler(async (req: Request, res: Response) => {
     prisma.travelPackage.count({ where }),
   ]);
 
-  sendPaginated(res, packages, total, parseInt(page), parseInt(limit));
+  sendPaginated(res, packages.map(formatPackage), total, parseInt(page), parseInt(limit));
 });
 
 export const getPackageBySlug = asyncHandler(async (req: Request, res: Response) => {
+  const slug = req.params.slug as string;
   const pkg = await prisma.travelPackage.findUnique({
-    where: { slug: req.params.slug },
+    where: { slug },
     include: {
       reviews: {
         include: { user: { select: { name: true, avatar: true } } },
@@ -59,7 +84,7 @@ export const getPackageBySlug = asyncHandler(async (req: Request, res: Response)
     return;
   }
 
-  sendSuccess(res, pkg);
+  sendSuccess(res, formatPackage(pkg));
 });
 
 export const getFeaturedPackages = asyncHandler(async (_req: Request, res: Response) => {
@@ -68,7 +93,7 @@ export const getFeaturedPackages = asyncHandler(async (_req: Request, res: Respo
     take: 8,
     orderBy: { rating: 'desc' },
   });
-  sendSuccess(res, packages);
+  sendSuccess(res, packages.map(formatPackage));
 });
 
 export const createPackage = asyncHandler(async (req: Request, res: Response) => {
@@ -120,8 +145,9 @@ export const deletePackage = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getPackageById = asyncHandler(async (req: Request, res: Response) => {
+  const id = req.params.id as string;
   const pkg = await prisma.travelPackage.findUnique({
-    where: { id: req.params.id },
+    where: { id },
     include: {
       reviews: {
         include: { user: { select: { name: true, avatar: true } } },
@@ -136,5 +162,5 @@ export const getPackageById = asyncHandler(async (req: Request, res: Response) =
     return;
   }
 
-  sendSuccess(res, pkg);
+  sendSuccess(res, formatPackage(pkg));
 });

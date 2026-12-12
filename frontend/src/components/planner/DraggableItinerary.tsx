@@ -135,9 +135,9 @@ export function DraggableItinerary({ days, onUpdate, isEditable = true }: Dragga
                   draggable={isEditable}
                   onDragStart={(e: any) => handleDragStart(e, dIndex, aIndex)}
                   onDragEnter={(e: any) => handleDragEnter(e, dIndex, aIndex)}
-                  onDragEnd={handleDragEnd}
-                  onDragOver={handleDragOver}
-                  onDrop={handleDrop}
+                  onDragEnd={(e: any) => handleDragEnd(e)}
+                  onDragOver={(e: any) => handleDragOver(e)}
+                  onDrop={(e: any) => handleDrop(e)}
                   className={`relative flex items-start gap-4 p-4 rounded-xl border transition-all ${
                     isEditable ? 'cursor-grab active:cursor-grabbing hover:border-primary-300 dark:hover:border-primary-700' : ''
                   } ${

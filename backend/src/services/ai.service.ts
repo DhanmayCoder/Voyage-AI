@@ -178,6 +178,28 @@ function getGenAI(): GoogleGenAI {
 }
 
 /**
+ * Ordered list of Gemini model fallbacks.
+ * If the primary model (gemini-2.0-flash) exhausts its quota,
+ * we automatically retry with the next model in the list.
+ */
+const GEMINI_MODEL_FALLBACKS = [
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+];
+
+/** Returns true if the error indicates a quota/rate-limit problem. */
+function isQuotaError(err: any): boolean {
+  const msg: string = err?.message || String(err);
+  return (
+    err?.status === 429 ||
+    msg.toLowerCase().includes('quota') ||
+    msg.toLowerCase().includes('resource_exhausted') ||
+    msg.toLowerCase().includes('rate')
+  );
+}
+
+/**
  * AI-powered itinerary & chat service.
  * Supports Google Gemini (free) and OpenAI, with automatic fallback to mock data.
  */
@@ -267,32 +289,47 @@ export class AIService {
     }
     console.log(quotaGuard.status());
 
-    const modelName = env.GEMINI_MODEL || 'gemini-2.0-flash';
+    const preferredModel = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    // Build fallback list: preferred model first, then the rest
+    const modelsToTry = [
+      preferredModel,
+      ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== preferredModel),
+    ];
     const genAI = getGenAI();
+    let lastErr: any;
 
-    try {
-      const response = await genAI.models.generateContent({
-        model: modelName,
-        contents: userPrompt,
-        config: {
-          systemInstruction: systemPrompt,
-          temperature: 0.7,
-          maxOutputTokens: opts.maxTokens || 2048,
-          ...(opts.json && { responseMimeType: 'application/json' }),
-        },
-      });
+    for (const modelName of modelsToTry) {
+      try {
+        console.log(`[Gemini SDK] generateContent — model: ${modelName}`);
+        const response = await genAI.models.generateContent({
+          model: modelName,
+          contents: userPrompt,
+          config: {
+            systemInstruction: systemPrompt,
+            temperature: 0.7,
+            maxOutputTokens: opts.maxTokens || 2048,
+            ...(opts.json && { responseMimeType: 'application/json' }),
+          },
+        });
 
-      quotaGuard.recordSuccess(Math.ceil(userPrompt.length / 4));
-      return response.text ?? '';
-    } catch (err: any) {
-      const msg: string = err?.message || String(err);
-      if (err?.status === 429 || msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('rate')) {
-        quotaGuard.recordQuotaError(msg);
-        throw new AppError(quotaFriendlyMessage(quotaGuard.cooldownSeconds()), 429);
+        quotaGuard.recordSuccess(Math.ceil(userPrompt.length / 4));
+        return response.text ?? '';
+      } catch (err: any) {
+        lastErr = err;
+        if (isQuotaError(err)) {
+          console.warn(`[Gemini SDK] Quota hit on ${modelName}, trying next fallback...`);
+          quotaGuard.recordQuotaError(err?.message || '');
+          continue; // try next model
+        }
+        // Non-quota error — don't retry
+        console.error('[Gemini SDK] generateContent error:', err?.message);
+        throw new AppError(`Gemini error: ${err?.message}`, 502);
       }
-      console.error('[Gemini SDK] generateContent error:', msg);
-      throw new AppError(`Gemini error: ${msg}`, 502);
     }
+
+    // All models exhausted
+    quotaGuard.recordQuotaError(lastErr?.message || '');
+    throw new AppError(quotaFriendlyMessage(quotaGuard.cooldownSeconds()), 429);
   }
 
   /**
@@ -339,41 +376,50 @@ export class AIService {
       parts: [{ text: m.content }],
     }));
 
-    const modelName = env.GEMINI_MODEL || 'gemini-2.0-flash';
+    const preferredModel = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    // Build fallback list: preferred model first, then the rest
+    const modelsToTry = [
+      preferredModel,
+      ...GEMINI_MODEL_FALLBACKS.filter((m) => m !== preferredModel),
+    ];
     const genAI = getGenAI();
 
-    console.log(`[Gemini SDK] Chat — history turns: ${sdkHistory.length}, model: ${modelName}`);
+    for (const modelName of modelsToTry) {
+      console.log(`[Gemini SDK] Chat — history turns: ${sdkHistory.length}, model: ${modelName}`);
+      try {
+        const chat = genAI.chats.create({
+          model: modelName,
+          config: {
+            systemInstruction: systemPrompt,
+            temperature: 0.7,
+            maxOutputTokens: 1000,
+          },
+          history: sdkHistory,
+        });
 
-    try {
-      const chat = genAI.chats.create({
-        model: modelName,
-        config: {
-          systemInstruction: systemPrompt,
-          temperature: 0.7,
-          maxOutputTokens: 1000,
-        },
-        history: sdkHistory,
-      });
+        const response = await chat.sendMessage({ message });
+        quotaGuard.recordSuccess(Math.ceil(message.length / 4));
 
-      const response = await chat.sendMessage({ message });
-      quotaGuard.recordSuccess(Math.ceil(message.length / 4));
+        // Handle safety blocks
+        const candidate = response.candidates?.[0];
+        if (candidate?.finishReason === 'SAFETY') {
+          return "I'm unable to respond to that due to content safety guidelines. Please ask me something else about travel! ✈️";
+        }
 
-      // Handle safety blocks
-      const candidate = response.candidates?.[0];
-      if (candidate?.finishReason === 'SAFETY') {
-        return "I'm unable to respond to that due to content safety guidelines. Please ask me something else about travel! ✈️";
+        return response.text ?? "I'm sorry, I couldn't process that. Please try again.";
+      } catch (err: any) {
+        if (isQuotaError(err)) {
+          console.warn(`[Gemini SDK] Quota hit on ${modelName}, trying next fallback...`);
+          quotaGuard.recordQuotaError(err?.message || '');
+          continue; // try next model
+        }
+        console.error('[Gemini SDK] Chat error:', err?.message);
+        throw new AppError(`Gemini error: ${err?.message}`, 502);
       }
-
-      return response.text ?? "I'm sorry, I couldn't process that. Please try again.";
-    } catch (err: any) {
-      const msg: string = err?.message || String(err);
-      if (err?.status === 429 || msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('rate')) {
-        quotaGuard.recordQuotaError(msg);
-        return quotaFriendlyMessage(quotaGuard.cooldownSeconds());
-      }
-      console.error('[Gemini SDK] Chat error:', msg);
-      throw new AppError(`Gemini error: ${msg}`, 502);
     }
+
+    // All models exhausted
+    return quotaFriendlyMessage(quotaGuard.cooldownSeconds());
   }
 
   // ── OpenAI API ────────────────────────────────────────

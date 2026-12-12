@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Star, Clock, Filter, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseJsonField } from '@/lib/utils';
 import { CATEGORIES, REGIONS } from '@/lib/constants';
 import api from '@/lib/api';
 
@@ -166,39 +166,50 @@ export default function PackagesPage() {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {packages.map((pkg, i) => (
-                  <motion.div
-                    key={pkg.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                  >
-                    <Link href={`/packages/${pkg.slug}`} className="glass-card overflow-hidden group block h-full">
-                      <div className="relative h-52 overflow-hidden">
-                        <img
-                          src={pkg.images?.[0] || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400'}
-                          alt={pkg.title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                        
-                        {pkg.originalPrice && pkg.originalPrice > pkg.price && (
-                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold">
-                            {Math.round((1 - pkg.price / pkg.originalPrice) * 100)}% OFF
-                          </span>
-                        )}
-                        
-                        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/40 backdrop-blur-sm text-white text-xs font-medium">
-                          {pkg.category?.toLowerCase().replace('_', ' ')}
-                        </span>
+                {packages.map((pkg, i) => {
+                  const images = parseJsonField<string[]>(pkg.images, []);
+                  const mainImage = (Array.isArray(images) && images.length > 0 && typeof images[0] === 'string' && images[0].startsWith('http'))
+                    ? images[0]
+                    : typeof pkg.images === 'string' && pkg.images.startsWith('http')
+                    ? pkg.images
+                    : 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
 
-                        <div className="absolute bottom-3 left-3">
-                          <p className="text-white/80 text-xs flex items-center gap-1">
-                            <MapPin className="w-3 h-3" />
-                            {pkg.destination}
-                          </p>
+                  return (
+                    <motion.div
+                      key={pkg.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                    >
+                      <Link href={`/packages/${pkg.slug}`} className="glass-card overflow-hidden group block h-full">
+                        <div className="relative h-52 overflow-hidden bg-surface-200 dark:bg-surface-800">
+                          <img
+                            src={mainImage}
+                            alt={pkg.title}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800';
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                          
+                          {pkg.originalPrice && pkg.originalPrice > pkg.price && (
+                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-rose-500 text-white text-xs font-bold shadow-md">
+                              {Math.round((1 - pkg.price / pkg.originalPrice) * 100)}% OFF
+                            </span>
+                          )}
+                          
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/50 backdrop-blur-sm text-white text-xs font-medium">
+                            {pkg.category?.toLowerCase().replace('_', ' ')}
+                          </span>
+
+                          <div className="absolute bottom-3 left-3 right-3">
+                            <p className="text-white/90 text-xs font-medium flex items-center gap-1 drop-shadow-sm">
+                              <MapPin className="w-3.5 h-3.5 text-accent-400" />
+                              {pkg.destination}
+                            </p>
+                          </div>
                         </div>
-                      </div>
 
                       <div className="p-5">
                         <h3 className="font-bold text-lg mb-2 line-clamp-2 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
@@ -228,7 +239,8 @@ export default function PackagesPage() {
                       </div>
                     </Link>
                   </motion.div>
-                ))}
+                );
+              })}
               </div>
 
               {/* Pagination */}

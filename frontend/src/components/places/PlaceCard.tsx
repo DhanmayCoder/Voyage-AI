@@ -34,6 +34,29 @@ const TYPE_ICONS: Record<string, { icon: string; label: string; color: string }>
   place_of_worship: { icon: '🛕', label: 'Temple', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
 };
 
+const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
+  hotel: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
+  lodging: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600&q=80',
+  restaurant: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&q=80',
+  food: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&q=80',
+  cafe: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=600&q=80',
+  bakery: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&q=80',
+  tourist_attraction: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=600&q=80',
+  point_of_interest: 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&q=80',
+  museum: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=600&q=80',
+  park: 'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?w=600&q=80',
+  shopping_mall: 'https://images.unsplash.com/photo-1567449303183-ae0d6ed1498e?w=600&q=80',
+  store: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80',
+  place_of_worship: 'https://images.unsplash.com/photo-1548013146-72479768bada?w=600&q=80',
+};
+
+export function getPlaceFallbackImage(types: string[] = []): string {
+  for (const t of types) {
+    if (CATEGORY_FALLBACK_IMAGES[t]) return CATEGORY_FALLBACK_IMAGES[t];
+  }
+  return 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&q=80';
+}
+
 function getTypeInfo(types: string[]) {
   for (const type of types) {
     if (TYPE_ICONS[type]) return TYPE_ICONS[type];
@@ -49,6 +72,8 @@ function getPriceLabel(level?: number) {
 export function PlaceCard({ place, index = 0, isActive = false, onClick, onHover }: PlaceCardProps) {
   const typeInfo = getTypeInfo(place.types);
   const priceLabel = getPriceLabel(place.priceLevel);
+  const fallbackImage = getPlaceFallbackImage(place.types);
+  const imageSrc = place.photo || fallbackImage;
 
   return (
     <motion.div
@@ -64,18 +89,19 @@ export function PlaceCard({ place, index = 0, isActive = false, onClick, onHover
       }`}
     >
       {/* Image */}
-      <div className="relative h-40 overflow-hidden">
-        {place.photo ? (
-          <img
-            src={place.photo}
-            alt={place.name}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-primary-100 to-accent-100 dark:from-primary-900 dark:to-accent-900 flex items-center justify-center">
-            <span className="text-5xl">{typeInfo.icon}</span>
-          </div>
-        )}
+      <div className="relative h-44 overflow-hidden bg-surface-200 dark:bg-surface-800">
+        <img
+          src={imageSrc}
+          alt={place.name}
+          loading="lazy"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          onError={(e) => {
+            const target = e.currentTarget as HTMLImageElement;
+            if (target.src !== fallbackImage) {
+              target.src = fallbackImage;
+            }
+          }}
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
         {/* Type Badge */}

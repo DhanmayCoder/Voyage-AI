@@ -30,12 +30,11 @@ const envSchema = z.object({
   
   // Google Gemini (optional — free tier available)
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
+  GEMINI_MODEL: z.string().optional().default('gemini-3.1-flash-lite'),
   
-  // Amadeus (optional)
-  AMADEUS_CLIENT_ID: z.string().optional().default(''),
-  AMADEUS_CLIENT_SECRET: z.string().optional().default(''),
-  AMADEUS_HOSTNAME: z.string().optional().default('test'),
+  // Sky Scrapper via RapidAPI (replaces Duffel flight search)
+  // Sign up free: https://rapidapi.com/DataCrawler/api/sky-scrapper
+  RAPIDAPI_KEY: z.string().optional().default(''),
   
   // Google Places (optional)
   GOOGLE_PLACES_API_KEY: z.string().optional().default(''),

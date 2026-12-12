@@ -39,20 +39,37 @@ export class GeocodingService {
       const response = await fetch(`${this.BASE_URL}/json?${params}`);
       const data = await response.json();
 
-      if (data.status !== 'OK' || !data.results?.length) {
-        return null;
+      if (data.status === 'OK' && data.results?.length) {
+        const result = data.results[0];
+        return {
+          lat: result.geometry.location.lat,
+          lng: result.geometry.location.lng,
+          formattedAddress: result.formatted_address,
+        };
       }
-
-      const result = data.results[0];
-      return {
-        lat: result.geometry.location.lat,
-        lng: result.geometry.location.lng,
-        formattedAddress: result.formatted_address,
-      };
     } catch (error: any) {
-      console.error('Geocoding error:', error.message);
-      return null;
+      console.warn('Google Geocoding error:', error.message);
     }
+
+    // Live real fallback geocoding (OpenStreetMap Nominatim)
+    try {
+      const nomRes = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`,
+        { headers: { 'User-Agent': 'VoyageAI-Travel-App/1.0' } }
+      );
+      const nomData = await nomRes.json();
+      if (Array.isArray(nomData) && nomData.length > 0) {
+        return {
+          lat: parseFloat(nomData[0].lat),
+          lng: parseFloat(nomData[0].lon),
+          formattedAddress: nomData[0].display_name,
+        };
+      }
+    } catch (nomErr: any) {
+      console.warn('Live geocoding fallback error:', nomErr.message);
+    }
+
+    return null;
   }
 
   /**

@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, Navigation2,
 } from 'lucide-react';
 import api from '@/lib/api';
+import { getPlaceFallbackImage } from './PlaceCard';
 
 interface PlaceDetails {
   placeId: string;
@@ -122,48 +123,56 @@ export function PlaceDetailsModal({ placeId, onClose }: PlaceDetailsModalProps) 
             ) : details ? (
               <div>
                 {/* Photo Gallery */}
-                {details.photos && details.photos.length > 0 ? (
-                  <div className="relative h-72 overflow-hidden">
-                    <img
-                      src={details.photos[photoIndex]}
-                      alt={details.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                {(() => {
+                  const fallbackImg = getPlaceFallbackImage(details.types);
+                  const hasPhotos = details.photos && details.photos.length > 0;
+                  const currentPhoto = hasPhotos ? details.photos[photoIndex] : (details.photo || fallbackImg);
 
-                    {details.photos.length > 1 && (
-                      <>
-                        <button
-                          onClick={prevPhoto}
-                          className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/60 transition-colors"
-                        >
-                          <ChevronLeft className="w-5 h-5" />
-                        </button>
-                        <button
-                          onClick={nextPhoto}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/60 transition-colors"
-                        >
-                          <ChevronRight className="w-5 h-5" />
-                        </button>
-                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
-                          {details.photos.slice(0, 10).map((_, i) => (
-                            <button
-                              key={i}
-                              onClick={() => setPhotoIndex(i)}
-                              className={`w-2 h-2 rounded-full transition-all ${
-                                i === photoIndex ? 'bg-white w-4' : 'bg-white/50'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div className="h-48 bg-gradient-to-br from-primary-100 to-accent-100 dark:from-primary-900 dark:to-accent-900 flex items-center justify-center">
-                    <MapPin className="w-16 h-16 text-primary-300" />
-                  </div>
-                )}
+                  return (
+                    <div className="relative h-72 overflow-hidden bg-surface-200 dark:bg-surface-800">
+                      <img
+                        src={currentPhoto}
+                        alt={details.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          const target = e.currentTarget as HTMLImageElement;
+                          if (target.src !== fallbackImg) {
+                            target.src = fallbackImg;
+                          }
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+
+                      {hasPhotos && details.photos.length > 1 && (
+                        <>
+                          <button
+                            onClick={prevPhoto}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/60 transition-colors"
+                          >
+                            <ChevronLeft className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={nextPhoto}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-sm text-white hover:bg-black/60 transition-colors"
+                          >
+                            <ChevronRight className="w-5 h-5" />
+                          </button>
+                          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+                            {details.photos.slice(0, 10).map((_, i) => (
+                              <button
+                                key={i}
+                                onClick={() => setPhotoIndex(i)}
+                                className={`w-2 h-2 rounded-full transition-all ${
+                                  i === photoIndex ? 'bg-white w-4' : 'bg-white/50'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Details Content */}
                 <div className="p-6 space-y-5">

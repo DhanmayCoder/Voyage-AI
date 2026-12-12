@@ -251,8 +251,15 @@ function DestinationsContent() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {nearbyAttractions.map((place) => (
                           <div key={place.placeId} className="glass-card p-4 flex items-start gap-3 group hover:ring-1 hover:ring-primary-500/30 transition-all cursor-pointer">
-                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-100 to-accent-100 dark:from-primary-900 dark:to-accent-900 flex items-center justify-center text-lg shrink-0">
-                              📸
+                            <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-200 dark:bg-surface-800 flex items-center justify-center shrink-0">
+                              <img
+                                src={place.photo || 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=300&q=80'}
+                                alt={place.name}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                onError={(e) => {
+                                  (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=300&q=80';
+                                }}
+                              />
                             </div>
                             <div className="min-w-0">
                               <p className="font-bold text-sm truncate">{place.name}</p>

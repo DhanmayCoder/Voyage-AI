@@ -140,7 +140,7 @@ export const paginationSchema = z.object({
 });
 
 export const createPaymentSchema = z.object({
-  bookingId: z.string().cuid(),
+  bookingId: z.string().min(1),
   // amount is optional — backend will derive it from the booking's totalPrice
   amount: z.number().positive().optional(),
   currency: z.string().default('INR'),
@@ -154,6 +154,7 @@ export const verifyPaymentSchema = z.object({
   razorpay_payment_id: z.string().optional(),
   razorpaySignature: z.string().optional(),
   razorpay_signature: z.string().optional(),
+  bookingId: z.string().optional(),
 }).refine(
   (d) => !!(d.razorpayOrderId || d.razorpay_order_id),
   { message: 'razorpay order id is required' }

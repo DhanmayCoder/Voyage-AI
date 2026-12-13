@@ -2,8 +2,19 @@ import { z } from 'zod';
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Load .env from project root
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+import fs from 'fs';
+
+// Load .env from project root in local environments
+if (!process.env.VERCEL) {
+  const candidates = [
+    path.resolve(__dirname, '../../.env'),
+    path.resolve(__dirname, '../../../.env'),
+  ];
+  const envPath = candidates.find((p) => fs.existsSync(p));
+  if (envPath) {
+    dotenv.config({ path: envPath });
+  }
+}
 
 const defaultFrontendUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`

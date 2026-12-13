@@ -113,7 +113,7 @@ export class AmadeusService {
       return null;
     }
 
-    const json = await res.json();
+    const json = (await res.json()) as any;
     const places: any[] = json?.data ?? [];
 
     // Prefer an exact IATA match; otherwise take the first result
@@ -176,7 +176,7 @@ export class AmadeusService {
       throw new AppError('Flight search failed', 503);
     }
 
-    const json = await res.json();
+    const json = (await res.json()) as any;
     // Results are under data.itineraries
     return json?.data?.itineraries ?? [];
   }

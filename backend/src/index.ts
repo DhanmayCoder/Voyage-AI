@@ -28,10 +28,35 @@ import geocodingRoutes from './routes/geocoding.routes';
 
 const app = express();
 
+// Trust Vercel / reverse proxy headers (required for express-rate-limit)
+app.set('trust proxy', 1);
+
+const allowedOrigins = new Set(
+  [
+    env.FRONTEND_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '',
+    'http://localhost:3000',
+  ].filter(Boolean)
+);
+
 // ── Security & Parsing Middleware ───────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({
-  origin: env.FRONTEND_URL,
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      allowedOrigins.has(origin) ||
+      (process.env.VERCEL && origin.endsWith('.vercel.app'))
+    ) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -85,9 +110,10 @@ app.use((_req, res) => {
 // ── Global Error Handler ────────────────────────────────
 app.use(errorHandler);
 
-// ── Start Server ────────────────────────────────────────
-app.listen(env.PORT, '0.0.0.0', () => {
-  console.log(`
+// ── Start Server (skipped on Vercel serverless) ─────────
+if (!process.env.VERCEL) {
+  app.listen(env.PORT, '0.0.0.0', () => {
+    console.log(`
   ╔══════════════════════════════════════════════╗
   ║                                              ║
   ║   🌍 VoyageAI API Server                     ║
@@ -98,6 +124,7 @@ app.listen(env.PORT, '0.0.0.0', () => {
   ║                                              ║
   ╚══════════════════════════════════════════════╝
   `);
-});
+  });
+}
 
 export default app;

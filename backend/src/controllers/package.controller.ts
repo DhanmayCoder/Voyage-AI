@@ -130,7 +130,7 @@ export const updatePackage = asyncHandler(async (req: Request, res: Response) =>
   if (coordinates !== undefined) data.coordinates = coordinates ? JSON.stringify(coordinates) : null;
 
   const pkg = await prisma.travelPackage.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data,
   });
   sendSuccess(res, pkg, 'Package updated successfully');
@@ -138,7 +138,7 @@ export const updatePackage = asyncHandler(async (req: Request, res: Response) =>
 
 export const deletePackage = asyncHandler(async (req: Request, res: Response) => {
   await prisma.travelPackage.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { isActive: false },
   });
   sendSuccess(res, null, 'Package deleted successfully');

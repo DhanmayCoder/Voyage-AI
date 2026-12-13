@@ -451,12 +451,12 @@ export class AIService {
     });
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
+      const errorData = (await response.json().catch(() => ({}))) as any;
       console.error('OpenAI API error:', response.status, errorData);
       throw new Error(`OpenAI API error ${response.status}: ${errorData?.error?.message || 'Unknown error'}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as any;
     return data.choices?.[0]?.message?.content || '';
   }
 
@@ -489,12 +489,12 @@ export class AIService {
     });
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
+      const errorData = (await response.json().catch(() => ({}))) as any;
       console.error('OpenAI Chat API error:', response.status, errorData);
       throw new Error(`OpenAI API error ${response.status}: ${errorData?.error?.message || 'Unknown error'}`);
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as any;
     return data.choices?.[0]?.message?.content || "I'm sorry, I couldn't process that. Please try again.";
   }
 

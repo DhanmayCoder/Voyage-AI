@@ -60,7 +60,7 @@ export const getMyBookings = asyncHandler(async (req: Request, res: Response) =>
 
 export const getBookingById = asyncHandler(async (req: Request, res: Response) => {
   const booking = await prisma.booking.findFirst({
-    where: { id: req.params.id, userId: req.user!.id },
+    where: { id: req.params.id as string, userId: req.user!.id },
     include: {
       package: true,
       payment: true,
@@ -77,7 +77,7 @@ export const getBookingById = asyncHandler(async (req: Request, res: Response) =
 
 export const cancelBooking = asyncHandler(async (req: Request, res: Response) => {
   const booking = await prisma.booking.findFirst({
-    where: { id: req.params.id, userId: req.user!.id },
+    where: { id: req.params.id as string, userId: req.user!.id },
   });
 
   if (!booking) {
@@ -93,7 +93,7 @@ export const cancelBooking = asyncHandler(async (req: Request, res: Response) =>
   }
 
   const updated = await prisma.booking.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: {
       status: 'CANCELLED',
       cancelledAt: new Date(),

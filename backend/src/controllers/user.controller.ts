@@ -72,7 +72,7 @@ export const savePlace = asyncHandler(async (req: Request, res: Response) => {
 
 export const deleteSavedPlace = asyncHandler(async (req: Request, res: Response) => {
   const place = await prisma.savedPlace.findFirst({
-    where: { id: req.params.id, userId: req.user!.id },
+    where: { id: req.params.id as string, userId: req.user!.id },
   });
   
   if (!place) {
@@ -80,6 +80,6 @@ export const deleteSavedPlace = asyncHandler(async (req: Request, res: Response)
     return;
   }
 
-  await prisma.savedPlace.delete({ where: { id: req.params.id } });
+  await prisma.savedPlace.delete({ where: { id: req.params.id as string } });
   sendSuccess(res, null, 'Place removed from saved');
 });

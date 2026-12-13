@@ -37,7 +37,7 @@ export class GeocodingService {
       });
 
       const response = await fetch(`${this.BASE_URL}/json?${params}`);
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       if (data.status === 'OK' && data.results?.length) {
         const result = data.results[0];
@@ -57,7 +57,7 @@ export class GeocodingService {
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`,
         { headers: { 'User-Agent': 'VoyageAI-Travel-App/1.0' } }
       );
-      const nomData = await nomRes.json();
+      const nomData = (await nomRes.json()) as any;
       if (Array.isArray(nomData) && nomData.length > 0) {
         return {
           lat: parseFloat(nomData[0].lat),

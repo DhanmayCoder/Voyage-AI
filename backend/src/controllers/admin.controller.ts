@@ -103,7 +103,7 @@ export const getAdminUsers = asyncHandler(async (req: Request, res: Response) =>
 
 export const updateUserRole = asyncHandler(async (req: Request, res: Response) => {
   const user = await prisma.user.update({
-    where: { id: req.params.id },
+    where: { id: req.params.id as string },
     data: { role: req.body.role },
     select: { id: true, name: true, email: true, role: true },
   });

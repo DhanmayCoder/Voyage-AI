@@ -71,7 +71,7 @@ export const chatHealth = asyncHandler(async (_req: Request, res: Response) => {
           ready = true;
           keyError = null;
         } else {
-          const errData = await testRes.json().catch(() => ({}));
+          const errData = (await testRes.json().catch(() => ({}))) as any;
           const errMsg: string = errData?.error?.message || `HTTP ${testRes.status}`;
           // Only treat as fatal key error if explicitly unauthenticated / invalid key
           if (testRes.status === 400 || testRes.status === 401 || testRes.status === 403) {

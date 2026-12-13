@@ -3,17 +3,15 @@ import { verifyAccessToken } from '../utils/jwt';
 import { sendError } from '../utils/apiResponse';
 import prisma from '../config/prisma';
 
-// Extend Express Request to include user
+// Extend Express User to match authenticated user payload
 declare global {
   namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        name: string;
-        role: string;
-        avatar?: string | null;
-      };
+    interface User {
+      id: string;
+      email: string;
+      name: string;
+      role: string;
+      avatar?: string | null;
     }
   }
 }

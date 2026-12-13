@@ -63,7 +63,7 @@ export class WeatherService {
         throw new Error(`Weather API error: ${response.status}`);
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       return {
         city: data.name,
@@ -109,7 +109,7 @@ export class WeatherService {
         return this.getMockForecast(city);
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       // Group by day and aggregate
       const dailyMap = new Map<string, any[]>();

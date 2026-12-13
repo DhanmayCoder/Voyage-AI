@@ -57,7 +57,7 @@ export const getMyItineraries = asyncHandler(async (req: Request, res: Response)
 export const getItineraryById = asyncHandler(async (req: Request, res: Response) => {
   const itinerary = await prisma.itinerary.findFirst({
     where: {
-      id: req.params.id,
+      id: req.params.id as string,
       OR: [
         { userId: req.user!.id },
         { isPublic: true },
@@ -75,7 +75,7 @@ export const getItineraryById = asyncHandler(async (req: Request, res: Response)
 
 export const updateItinerary = asyncHandler(async (req: Request, res: Response) => {
   const itinerary = await prisma.itinerary.updateMany({
-    where: { id: req.params.id, userId: req.user!.id },
+    where: { id: req.params.id as string, userId: req.user!.id },
     data: req.body,
   });
 
@@ -84,13 +84,13 @@ export const updateItinerary = asyncHandler(async (req: Request, res: Response) 
     return;
   }
 
-  const updated = await prisma.itinerary.findUnique({ where: { id: req.params.id } });
+  const updated = await prisma.itinerary.findUnique({ where: { id: req.params.id as string } });
   sendSuccess(res, updated, 'Itinerary updated');
 });
 
 export const deleteItinerary = asyncHandler(async (req: Request, res: Response) => {
   const result = await prisma.itinerary.deleteMany({
-    where: { id: req.params.id, userId: req.user!.id },
+    where: { id: req.params.id as string, userId: req.user!.id },
   });
 
   if (result.count === 0) {

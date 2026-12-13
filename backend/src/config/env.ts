@@ -5,13 +5,23 @@ import path from 'path';
 // Load .env from project root
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
+const defaultFrontendUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL}`
+  : 'http://localhost:3000';
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(4000),
-  FRONTEND_URL: z.string().default('http://localhost:3000'),
+  FRONTEND_URL: z.string().default(defaultFrontendUrl),
   
-  // Database
-  DATABASE_URL: z.string().default('postgresql://voyageai:voyageai_dev_2024@localhost:5432/voyageai?schema=public'),
+  // Database (supports pooled Vercel Marketplace Postgres env vars)
+  DATABASE_URL: z.string().default(
+    process.env.DATABASE_URL_POOLED ||
+    process.env.POSTGRES_PRISMA_URL ||
+    'postgresql://voyageai:voyageai_dev_2024@localhost:5432/voyageai?schema=public'
+  ),
   
   // JWT
   JWT_SECRET: z.string().min(10),
@@ -22,7 +32,7 @@ const envSchema = z.object({
   // Google OAuth (optional)
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
-  GOOGLE_CALLBACK_URL: z.string().optional().default('http://localhost:4000/api/auth/google/callback'),
+  GOOGLE_CALLBACK_URL: z.string().optional().default(`${defaultFrontendUrl}/api/auth/google/callback`),
   
   // OpenAI (optional)
   OPENAI_API_KEY: z.string().optional().default(''),

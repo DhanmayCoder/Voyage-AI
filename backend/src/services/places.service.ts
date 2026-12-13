@@ -56,7 +56,7 @@ export class PlacesService {
       });
 
       const response = await fetch(`${this.BASE_URL}/nearbysearch/json?${params}`);
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
         throw new AppError(`Places API error: ${data.status}`, 503);
@@ -86,7 +86,7 @@ export class PlacesService {
       if (type) params.append('type', type);
 
       const response = await fetch(`${this.BASE_URL}/textsearch/json?${params}`);
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       return (data.results || []).map(this.transformPlace);
     } catch (error: any) {
@@ -111,7 +111,7 @@ export class PlacesService {
       });
 
       const response = await fetch(`${this.BASE_URL}/details/json?${params}`);
-      const data = await response.json();
+      const data = (await response.json()) as any;
 
       if (data.status !== 'OK') {
         return null;

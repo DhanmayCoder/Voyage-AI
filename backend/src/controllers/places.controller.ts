@@ -21,6 +21,6 @@ export const getNearbyPlaces = asyncHandler(async (req: Request, res: Response) 
 });
 
 export const getPlaceDetails = asyncHandler(async (req: Request, res: Response) => {
-  const details = await PlacesService.getPlaceDetails(req.params.placeId);
+  const details = await PlacesService.getPlaceDetails(req.params.placeId as string);
   sendSuccess(res, details);
 });

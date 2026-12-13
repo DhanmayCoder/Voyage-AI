@@ -23,6 +23,7 @@ async function build() {
 
   if (clientDir) {
     const distDir = path.resolve(__dirname, 'dist');
+    const rootDir = __dirname;
     for (const file of fs.readdirSync(clientDir)) {
       if (
         file === 'schema.prisma' ||
@@ -30,7 +31,8 @@ async function build() {
         file.includes('libquery_engine')
       ) {
         fs.copyFileSync(path.join(clientDir, file), path.join(distDir, file));
-        console.log(`Copied Prisma artifact: ${file} -> dist/${file}`);
+        fs.copyFileSync(path.join(clientDir, file), path.join(rootDir, file));
+        console.log(`Copied Prisma artifact: ${file} -> dist/${file} & ${file}`);
       }
     }
   } else {

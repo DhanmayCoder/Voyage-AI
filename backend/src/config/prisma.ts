@@ -2,13 +2,20 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 
-// Hint @vercel/nft to bundle Prisma schema and Linux engine alongside dist/index.js
-const bundledSchema = path.join(__dirname, 'schema.prisma');
-const bundledEngine = path.join(__dirname, 'libquery_engine-rhel-openssl-3.0.x.so.node');
-if (process.env.VERCEL && fs.existsSync(bundledEngine) && !process.env.PRISMA_QUERY_ENGINE_LIBRARY) {
-  process.env.PRISMA_QUERY_ENGINE_LIBRARY = bundledEngine;
+// Hint @vercel/nft to bundle Prisma schema and Linux engine alongside dist/index.js and index.js
+const engineCandidates = [
+  path.join(__dirname, 'libquery_engine-rhel-openssl-3.0.x.so.node'),
+  path.join(__dirname, 'dist', 'libquery_engine-rhel-openssl-3.0.x.so.node'),
+];
+const schemaCandidates = [
+  path.join(__dirname, 'schema.prisma'),
+  path.join(__dirname, 'dist', 'schema.prisma'),
+];
+const foundEngine = engineCandidates.find((p) => fs.existsSync(p));
+if (process.env.VERCEL && foundEngine && !process.env.PRISMA_QUERY_ENGINE_LIBRARY) {
+  process.env.PRISMA_QUERY_ENGINE_LIBRARY = foundEngine;
 }
-void bundledSchema;
+void schemaCandidates;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
